@@ -121,7 +121,7 @@ Session* Port::AllocSlot(u64* outId) {
         if (slot < capacity_ && impl_->slots[slot] == NULL) {
             impl_->slots[slot] = s;
             ++impl_->liveCount;
-            id = ((u64)id_ << 32) | slot;
+            id = ((u64)id_ << 32) | (slot + 1);   // original session ids start at 1
             break;
         }
     }
@@ -173,7 +173,7 @@ bool Port::RemoveBySession(Session* s) {
         CRASH(0x1C2, L"== CRASH == ASSERT CRASH", L"port", L"Port::RemoveBySession");
         return false;
     }
-    u32 slot = (u32)s->id;
+    u32 slot = (u32)s->id ? (u32)s->id - 1 : 0;
     if (slot >= capacity_) {
         CRASH(0x1C5, L"== CRASH == ASSERT CRASH", L"port", L"Port::RemoveBySession");
         return false;

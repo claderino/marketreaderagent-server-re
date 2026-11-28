@@ -56,13 +56,13 @@ bool MarketAgentDaemon::initLog() {
     logFile_ = new blood::LogFile(GetLogTag(), config_.LogPath().c_str(),
                                  StartTime(), GetCurrentProcessId());
     blood::Log* log = GetLog();
-    blood::LogMedia* consoleMedia = dynamic_cast<blood::LogMedia*>(GetConsole());
-    if (log && consoleMedia && !log->AddMedia(consoleMedia)) return false;
+    // The transaction log is set up before the window console becomes a log medium,
+    // so its notice record is in the file but not in the window (as in the original).
     if (log && !log->AddMedia(logFile_)) return false;
-
-    // TransactionJob::SetupTransactionLog (original TransactionJob.cpp,434).
     blood::LogWrite(3, L"TransactionJob.cpp", 434, L"[tranjob],setup transaction log",
                     L"tranjob", L"TransactionJob::SetupTransactionLog");
+    blood::LogMedia* consoleMedia = dynamic_cast<blood::LogMedia*>(GetConsole());
+    if (log && consoleMedia && !log->AddMedia(consoleMedia)) return false;
     blood::CrashHandler_Init(config_.LogPath().c_str(), config_.DumpType());
     return true;
 }
@@ -84,6 +84,14 @@ bool MarketAgentDaemon::initNetwork() {
 }
 
 bool MarketAgentDaemon::onStart() {
+    // MarketAgent.cpp:0x236-0x244 chooses the console title from service-mode.
+    wchar_t title[128];
+    switch (config_.ServiceMode()) {
+    case 1: swprintf_s(title, 128, L"Blade&Soul Market Dealer Agent %s", Version()); break;
+    case 2: swprintf_s(title, 128, L"Blade&Soul Market Reader Agent %s", Version()); break;
+    default: swprintf_s(title, 128, L"Blade&Soul Market Agent %s", Version()); break;
+    }
+    if (GetConsole()) GetConsole()->SetTitle(title);
     blood::LogWrite(1, L"MarketAgent.cpp", 582, L"[agent], ready",
                     L"agent", L"MarketAgent::onStart");
     return true;

@@ -10,6 +10,7 @@ SOURCE_FILE("MarketAgent.cpp");
 
 namespace market {
 
+using blood::i64;
 using blood::u16;
 using blood::u32;
 using blood::u64;
@@ -152,17 +153,6 @@ bool AgentApp::InitNetwork() {
         peerMgr_[5] = new PeerChannelMgr(this, 5);   // marketreader
     }
 
-    // Open the world port (the only listening port in ordinary configurations).
-    if (!network->OpenPort(1, (u16)config_->WorldPort(), 2, worldMgr_,
-                           (u32)config_->MaxWorldSessionCount()) ||
-        !network->StartPort(1)) {
-        blood::LogWrite(0, L"MarketAgent.cpp", 0x1f0,
-                        L"[agent], open world port fail", L"agent", L"MarketAgent::InitNetwork");
-        return false;
-    }
-    blood::LogWrite(1, L"MarketAgent.cpp", 550,
-                    L"[agent], open world port ok", L"agent", L"MarketAgent::InitNetwork");
-
     auto connectPeer = [&](int kind, int portId, const std::wstring& address, int port,
                            const wchar_t* failMsg, int failLine, const wchar_t* okMsg, int okLine,
                            const wchar_t* openFailMsg, int openFailLine) -> bool {
@@ -177,14 +167,18 @@ bool AgentApp::InitNetwork() {
         in_addr addr;
         addr.S_un.S_addr = ip;
         u64 sid = 0;
+        const wchar_t* cfile = kind == 5 ? L"MarketReaderChannel.cpp" :
+                               kind == 4 ? L"MarketDealerChannel.cpp" :
+                               kind == 3 ? L"PostOfficeChannel.cpp" : L"CacheGateChannel.cpp";
+        i64 wid = kind == 5 ? config_->MarketReaderWid() : kind == 4 ? config_->MarketDealerWid() :
+                  kind == 3 ? config_->PostOfficeWid() : config_->CacheGateWid();
         blood::Session* s = p ? p->CreateOutgoingSession(&sid, addr, (u16)port, 2) : NULL;
-        if (!s || !s->ConnectTo(address.c_str(), (u16)port, true)) {
+        if (!s || !s->ConnectTo(address.c_str(), (u16)port, true, cfile, wid)) {
             blood::LogWrite(0, L"MarketAgent.cpp", failLine, failMsg,
                             L"agent", L"MarketAgent::InitNetwork");
             return false;
         }
-        blood::LogWrite(1, L"MarketAgent.cpp", okLine, okMsg,
-                        L"agent", L"MarketAgent::InitNetwork");
+        (void)okLine; (void)okMsg;   // logged after the peer's hello ack
         return true;
     };
     if (serviceMode == 1 || serviceMode == 0) {
@@ -227,6 +221,17 @@ bool AgentApp::InitNetwork() {
                         L"[agent], init marketreader channel ok", L"agent", L"MarketAgent::InitNetwork");
 #endif
     }
+    // The world listening port is opened after the peer channels are initialised
+    // (MarketAgent.cpp:550/546 in the original).
+    if (!network->OpenPort(1, (u16)config_->WorldPort(), 2, worldMgr_,
+                           (u32)config_->MaxWorldSessionCount()) ||
+        !network->StartPort(1)) {
+        blood::LogWrite(0, L"MarketAgent.cpp", 0x1f0,
+                        L"[agent], open world port fail", L"agent", L"MarketAgent::InitNetwork");
+        return false;
+    }
+    blood::LogWrite(1, L"MarketAgent.cpp", 550,
+                    L"[agent], open world port ok", L"agent", L"MarketAgent::InitNetwork");
     blood::LogWrite(1, L"MarketAgent.cpp", 555,
                     L"[agent], network initialized", L"agent", L"MarketAgent::InitNetwork");
     blood::LogWrite(1, L"ObjectPool.cpp", 373,
@@ -430,16 +435,12 @@ bool PeerChannelMgr::OnConnect(blood::Session* session) {
     int agentId = app_->config()->AgentId();
     switch (kind_) {
     case 5:
-        blood::LogWrite(1, L"MarketReaderChannel.cpp", 43,
-                        L"[channel], 0x%.16I64X, %I64d, connect",
-                        L"channel", L"MarketReaderChannel::OnConnect", session->id,
-                        app_->config()->MarketReaderWid());
         blood::Session::SendFmt(session, "hhhh", 1, kMarketReaderPacketVersion,
                                 kEconomyCommonPacketVersion, agentId);
         blood::LogWrite(1, L"MarketReaderChannel.cpp", 180,
                         L"[channel], 0x%.16I64X, %I64d, send, cmd:%d, marketreader-packet-version:%d, economy-common-packet-version:%d, agent-wid:%d",
                         L"channel", L"MarketReaderChannel::SendHello", session->id,
-                        app_->config()->MarketReaderWid(),
+                        (i64)app_->config()->MarketReaderWid(),
                         1, (int)kMarketReaderPacketVersion, (int)kEconomyCommonPacketVersion, agentId);
         break;
     case 2:
@@ -481,13 +482,28 @@ bool PeerChannelMgr::PacketHandler(blood::Session* session, blood::Packet* packe
     u16 cmd = blood::Packet_GetCommand(packet);
     const wchar_t* file = kind_ == 5 ? L"MarketReaderPacketHandler.cpp" :
                           kind_ == 4 ? L"MarketDealerPacketHandler.cpp" : L"PostOfficePacketHandler.cpp";
-    blood::LogWrite(1, file, 33,
-                    L"[channel], 0x%.16I64X, %I64d, handle start, e-cmd:%d",
-                    L"channel", L"PacketHandler", session->id, 0, (int)cmd);
     if (cmd == 2) {
+        blood::LogWrite(1, L"ThreadFreePacketPump.cpp", 187,
+                        L"[packet-pump], post, 1", L"packet-pump", L"PostPacket");
+        blood::LogWrite(1, L"ThreadFreePacketPump.cpp", 87,
+                        L"[packet-pump], handle start, 1, session:0x%016I64X, command:2",
+                        L"packet-pump", L"HandlePacket", session->id);
         blood::LogWrite(1, file, 33,
                         L"[channel], 0x%.16I64X, %I64d, hello ok",
-                        L"channel", L"HandleHelloOk", session->id, 0);
+                        L"channel", L"HandleHelloOk", session->id,
+                        (i64)(kind_ == 5 ? app_->config()->MarketReaderWid()
+                                         : kind_ == 4 ? app_->config()->MarketDealerWid()
+                                                      : kind_ == 3 ? app_->config()->PostOfficeWid()
+                                                                   : app_->config()->CacheGateWid()));
+        blood::LogWrite(1, L"ThreadFreePacketPump.cpp", 93,
+                        L"[packet-pump], handle end, 1, session:0x%016I64X, command:2",
+                        L"packet-pump", L"HandlePacket", session->id);
+        const wchar_t* ok = kind_ == 5 ? L"[agent], init marketreader channel ok" :
+                            kind_ == 4 ? L"[agent], init marketdealer channel ok" :
+                            kind_ == 3 ? L"[agent], init postoffice channel ok" :
+                                         L"[agent], init cachegate channel ok";
+        int line = kind_ == 5 ? 0x20a : kind_ == 4 ? 0x1ea : kind_ == 3 ? 0x1da : 0x1ca;
+        blood::LogWrite(1, L"MarketAgent.cpp", line, ok, L"agent", L"MarketAgent::InitNetwork");
         return true;
     }
     app_->HandlePeerPacket(kind_, session, packet);
@@ -501,7 +517,7 @@ void AgentApp::HandlePeerPacket(int kind, blood::Session* session, blood::Packet
     u16 dummy = 0;
     u32 header = 0;
     u64 tid = 0;
-    bool parsed = (kind == 5 && (cmd == 5 || cmd == 6))
+    bool parsed = (kind == 5 && cmd == 5)
         ? blood::Packet_Decompose(packet, "hiq", &dummy, &header, &tid) != 0
         : blood::Packet_Decompose(packet, "hq", &dummy, &tid) != 0;
     if (!parsed) {

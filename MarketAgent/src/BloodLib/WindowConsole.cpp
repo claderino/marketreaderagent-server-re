@@ -108,8 +108,9 @@ public:
     }
 
     void SetTitle(const wchar_t* title) override {
-        // The original window keeps its "BnS Console" caption; it ignores the daemon's title.
-        (void)title;
+        // MarketAgent sets the caption to "<product> <version>" in onStart;
+        // unlike other BnS daemons it does not keep the default "BnS Console".
+        if (!fallback_ && window_ && title) window_->SetTitle(title);
     }
 
     void Print(int level, const wchar_t* fmt, ...) override {
@@ -137,12 +138,12 @@ public:
     // bsConsole needs the original LogBuffer object, not a formatted text line.
     bool WriteRecord(LogBuffer* record) override {
         if (!record) return true;
+        // The BnS console window shows notice records and above; debug/trace
+        // records stay in the log file only (matches the captured original window).
+        if (record->level < 3) return true;
         if (fallback_ || !window_ || !record->enabled) {
             return LogMedia::WriteRecord(record);
         }
-        // The MarketReader console window shows notice records and above; debug/trace
-        // records stay in the log file only (matches the captured original window).
-        if (record->level < 3) return true;
         // The original window prefixes every line with the record timestamp.  The DLL copies
         // the record text synchronously, so a short-lived local copy can carry that prefix
         // without modifying the record that the log-file media will write afterwards.

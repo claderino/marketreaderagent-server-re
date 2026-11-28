@@ -43,6 +43,15 @@ test `MarketReaderDaemon` (21400) and `MarketDB_RE`:
 Failure-reason mapping is the one recovered from `MarketReaderPacketHandler` sub_21970
 (5 → 0x5e) and sub_22110 (7 → 0x63, 6 → 0x62, 2–3 → 2, else 1).
 
+## Double-click (no-argument) run, 2 minutes idle
+
+Both EXEs were launched with no arguments from private test directories (window-console
+run mode). After two minutes both were alive with **89 log records each**; normalized
+logs are line-for-line identical (`analysis/doubleclick_log_compare.txt`). The window is
+1024×480 `BnS Console`, titled `Blade&Soul Market Reader Agent 0.0.210.380`, with the same
+notice lines, controls and status bar; the control strip's background/spacing differs
+because the reconstruction uses a rebuilt `bsConsole_sv64.dll` (`analysis/window_compare.md`).
+
 ## Known limitations
 
 * The generated job id is a simple in-process counter rather than the original time-based

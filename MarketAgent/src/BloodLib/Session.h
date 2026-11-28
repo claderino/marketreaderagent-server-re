@@ -61,7 +61,8 @@ public:
     // is delivered through the port's ChannelManager::OnConnect.
     // Initialises an outgoing session without an AcceptEx socket (no OnAccept call).
     void InitOutgoing(u64 sessionId, in_addr ip, u16 port, u32 option);
-    bool ConnectTo(const wchar_t* address, u16 port, bool reconnect = true);
+    bool ConnectTo(const wchar_t* address, u16 port, bool reconnect = true,
+                   const wchar_t* channelFile = NULL, i64 channelValue = 0);
     bool StartRecv();                                                 // sub_2D780
     bool Close(bool force);                                           // sub_2D560
     void RemoveFromPort();                                            // sub_2E3D0

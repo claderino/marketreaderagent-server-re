@@ -95,23 +95,39 @@ void Session::InitOutgoing(u64 sessionId, in_addr ip, u16 remotePort, u32 opt) {
     }
     impl_->reconnectCtx->address.sin_addr = ip;
     impl_->reconnectCtx->address.sin_port = htons(remotePort);
-    LOG(1, 0x1AF, L"[session], connect to, port id: %u, id:%I64x, this:%p, ip:%s, port:%d",
-        L"session", L"Session::InitOutgoing", portId, id, this,
-        IpToWideString(ip.S_un.S_addr), (int)remotePort);
 }
 
-bool Session::ConnectTo(const wchar_t* address, u16 port, bool reconnect) {
+bool Session::ConnectTo(const wchar_t* address, u16 port, bool reconnect,
+                        const wchar_t* channelFile, i64 channelValue) {
     if (!address || !address[0] || !WideToInetAddr(address, &peerAddress)) return false;
     peerPort = port;
     if (reconnect) option = 2;
-    state = ReconnectWait;
-    if (impl_->reconnectCtx) {
-        impl_->reconnectCtx->address.sin_addr = peerAddress;
-        impl_->reconnectCtx->address.sin_port = htons(peerPort);
-        impl_->reconnectCtx->retryCount = 0;
-        impl_->reconnectCtx->deadline = 0;
+    if (!impl_->reconnectCtx) InitOutgoing(id, peerAddress, port, option);
+    ConnectionCtx* ctx = impl_->reconnectCtx;
+    ctx->address.sin_addr = peerAddress;
+    ctx->address.sin_port = htons(port);
+    ctx->retryCount = 0;
+    ctx->deadline = 0;
+    ctx->connected = 0;
+    state = Connecting;
+    impl_->reconnectInProgress = true;
+    bool noDelay = port != NULL && this->port != NULL && !this->port->noDelayDisabled;
+    // ConnectAndAssociate emits the original's "test, reconnect" record. Log the
+    // following two records here (before the IOCP completion can be dispatched) so
+    // their order matches the original exactly.
+    bool ok = impl_->connection.ConnectAndAssociate(ctx, noDelay);
+    LOG(1, 0x1AF, L"[session], connect to, port id: %u, id:%I64x, this:%p, ip:%s, port:%d",
+        L"session", L"Session::ConnectTo", portId, id, this,
+        IpToWideString(peerAddress.S_un.S_addr), (int)port);
+    if (channelFile) {
+        blood::LogWrite(1, channelFile, 0x2B, L"[channel], 0x%.16I64X, %I64d, connect",
+                        L"channel", L"Channel::OnConnect", id, channelValue);
     }
-    return TryReconnect2();
+    if (!ok) {
+        state = ReconnectWait;
+        impl_->reconnectInProgress = false;
+    }
+    return ok;
 }
 
 bool Session::OnAccept(u64 sessionId, in_addr ip, u16 peer, u32 opt) {
