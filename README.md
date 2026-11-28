@@ -8,7 +8,8 @@ Feature-equivalent C++17 reconstruction of `D:\service\MarketReaderAgent\bin\Mar
 * `analysis/` — unpacked PE, Ghidra decompilation, RE notes and verification records.
 * `tests/` — private original/test runs and the differential client (`tests/e2e/agent_client.py`).
 
-See `SUMMARY.md` for the full report and `analysis/verification.md` for the test evidence.
+See `SUMMARY.md` for the full report, `analysis/verification.md` for the test evidence, and
+`SUGGESTIONS.md` for a reusable playbook for reverse-engineering sibling modules.
 
 Build:
 
