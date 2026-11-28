@@ -1,0 +1,44 @@
+<?xml version='1.0' encoding='utf-8'?>
+<config module='marketA'>
+	<!-- ==== path ==== -->
+	<!-- [REQ] full root path -->
+	<option name='root-path' value='C:\serverside_re\marketreaderagent\tests\our_run\'/>
+	<!-- [REQ] full log path -->
+	<option name='log-path' value='C:\serverside_re\marketreaderagent\tests\our_run\log\'/>
+	<!-- [REQ] full config path -->
+	<option name='config-path' value='C:\serverside_re\marketreaderagent\tests\our_run\'/>
+	<!-- [REQ] fully qualified transaction log directory -->
+	<option name='transaction-log-path' value='C:\serverside_re\marketreaderagent\tests\our_run\log\transaction\'/>
+	<!-- ==== system configuration ==== -->
+	<option name='worker-thread' value='1'/>
+	<option name='max-world-session-count' value='1000'/>
+	<option name='max-proxy-session-count' value='0'/>
+	<option name='transaction-timeout' value='30000'/>
+	<option name='transaction-hash-count' value='64'/>
+	<option name='dump-type' value='0'/>
+	<option name='service-mode' value='2'/>
+	<!-- ==== marketagent network configuration ==== -->
+	<option name='internal-port' value='21701'/>
+	<option name='manage-port' value='31700'/>
+	<option name='world-port' value='22700'/>
+	<option name='proxy-enable' value='no'/>
+	<option name='proxy-port' value='21700'/>
+	<!-- ==== postoffice network configuration ==== -->
+	<option name='postoffice-wid' value='10010'/>
+	<option name='postoffice-address' value='127.0.0.1'/>
+	<option name='postoffice-port' value='21500'/>
+	<!-- ==== cachegate network configuration ==== -->
+	<option name='cachegate-wid' value='10060'/>
+	<option name='cachegate-address' value='127.0.0.1'/>
+	<option name='cachegate-port' value='21800'/>
+	<!-- ==== marketdealer network configuration ==== -->
+	<option name='marketdealer-wid' value='10030'/>
+	<option name='marketdealer-address' value='127.0.0.1'/>
+	<option name='marketdealer-port' value='21300'/>
+	<!-- ==== marketreader network configuration ==== -->
+	<option name='marketreader-wid' value='10040'/>
+	<option name='marketreader-address' value='127.0.0.1'/>
+	<option name='marketreader-port' value='21400'/>
+	<!-- ==== agent configuration ==== -->
+	<option name='agent-id' value='11031'/>
+</config>

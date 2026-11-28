@@ -1,0 +1,5 @@
+[dbg] initLog enter, configPath=C:\serverside_re\marketreaderagent\tests\our_run
+[dbg] config file: C:\serverside_re\marketreaderagent\tests\our_run\marketagent.config.xml
+[dbg] config options: 29
+[dbg] initLog ok, logPath=C:\serverside_re\marketreaderagent\tests\our_run\log\
+[dbg] initialize enter, mode=2
